@@ -92,7 +92,7 @@ function home() {
   });
   const daily = oldDaily ?? today;
   const run = daily && data.runs[daily.date];
-  const dailyAction = run?.phase === 'results' ? 'View results' : run ? 'Resume daily relay' : 'Start daily relay';
+  const dailyAction = run?.phase === 'results' ? 'View results' : run ? 'Resume daily takeoff' : 'Start daily takeoff';
   const streak = dailyStreak(completed());
   screen.innerHTML = `
     <section class="intro">
@@ -103,8 +103,8 @@ function home() {
     <section class="hero" aria-labelledby="daily-title">
       <img class="planet" src="./assets/spaceout-planet.png" alt="" fetchpriority="high">
       <div class="hero-content">
-        <div class="eyebrow mission">${daily ? `DAILY RELAY <b></b> #${String(daily.number).padStart(3, '0')}` : 'DAILY RELAY'}</div>
-        <h2 id="daily-title">${oldDaily ? 'Relay in progress' : 'Today’s relay'}</h2>
+        <div class="eyebrow mission">${daily ? `DAILY TAKEOFF <b></b> #${String(daily.number).padStart(3, '0')}` : 'DAILY TAKEOFF'}</div>
+        <h2 id="daily-title">${oldDaily ? 'Takeoff in progress' : 'Today’s takeoff'}</h2>
         ${daily ? `<div class="mission-date">${labelDate(daily.date)} <span>·</span> Eastern Time</div>
         <div class="meta"><span>${icon('layers')} ${daily.questions.length} rounds</span><span>${icon('clock')} ${ROUND_MS / 1000}s per round</span></div>
         <button class="button primary start" id="start-daily" type="button">${icon('play')} ${dailyAction}</button>`
@@ -137,7 +137,7 @@ function progress(puzzle, run) {
 }
 
 function setLabel(puzzle) {
-  return puzzle.number ? `DAILY RELAY #${String(puzzle.number).padStart(3, '0')}` : 'PRACTICE RELAY';
+  return puzzle.number ? `DAILY TAKEOFF #${String(puzzle.number).padStart(3, '0')}` : 'PRACTICE RELAY';
 }
 
 function letterPanel(carried, rule) {
@@ -409,7 +409,7 @@ function showStats() {
   }).reverse();
   openInfo('Flight log', `
     <div class="stats-grid">
-      <div><strong>${Object.keys(completions).length}</strong><span>Daily relays</span></div>
+      <div><strong>${Object.keys(completions).length}</strong><span>Daily takeoffs</span></div>
       <div><strong>${dailyStreak(completions, today)}</strong><span>Day streak</span></div>
       <div><strong>${longestStreak(completions)}</strong><span>Longest streak</span></div>
       <div><strong>${best ? best.percent + '%' : '–'}</strong><span>Personal best</span></div>

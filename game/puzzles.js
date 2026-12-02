@@ -17,8 +17,18 @@ const land = question('Wildlife', 'Name a land mammal.',
 const elements = question('Science', 'Name a chemical element.',
   'Aluminium|Aluminum;Argon;Boron;Bromine;Calcium;Carbon;Chlorine;Copper;Dubnium;Einsteinium;Erbium;Fluorine;Gallium;Gold;Helium;Hydrogen;Indium;Iodine;Iron;Krypton;Lead;Lithium;Magnesium;Mercury;Neon;Nickel;Nitrogen;Oganesson;Oxygen;Phosphorus;Platinum;Potassium;Radon;Rubidium;Silicon;Silver;Sodium;Sulfur|Sulphur;Tellurium;Tin;Titanium;Uranium;Vanadium;Xenon;Yttrium;Zinc',
   'Krypton takes its name from a Greek word meaning hidden.');
+const countryBanks = [
+  // Africa
+  'Algeria;Angola;Benin;Botswana;Burkina Faso;Burundi;Cabo Verde|Cape Verde;Cameroon;Central African Republic|CAR;Chad;Comoros;Congo|Republic of the Congo|Congo Brazzaville;Côte d’Ivoire|Ivory Coast;Democratic Republic of the Congo|DR Congo|DRC|Congo Kinshasa;Djibouti;Egypt;Equatorial Guinea;Eritrea;Eswatini|Swaziland;Ethiopia;Gabon;Gambia|The Gambia;Ghana;Guinea;Guinea-Bissau;Kenya;Lesotho;Liberia;Libya;Madagascar;Malawi;Mali;Mauritania;Mauritius;Morocco;Mozambique;Namibia;Niger;Nigeria;Rwanda;São Tomé and Príncipe;Senegal;Seychelles;Sierra Leone;Somalia;South Africa;South Sudan;Sudan;Tanzania;Togo;Tunisia;Uganda;Zambia;Zimbabwe',
+  // The Americas
+  'Antigua and Barbuda;Argentina;Bahamas|The Bahamas;Barbados;Belize;Bolivia;Brazil;Canada;Chile;Colombia;Costa Rica;Cuba;Dominica;Dominican Republic;Ecuador;El Salvador;Grenada;Guatemala;Guyana;Haiti;Honduras;Jamaica;Mexico;Nicaragua;Panama;Paraguay;Peru;Saint Kitts and Nevis|St Kitts and Nevis;Saint Lucia|St Lucia;Saint Vincent and the Grenadines|St Vincent and the Grenadines;Suriname;Trinidad and Tobago;United States|US|USA|United States of America;Uruguay;Venezuela',
+  // Asia
+  'Afghanistan;Armenia;Azerbaijan;Bahrain;Bangladesh;Bhutan;Brunei;Cambodia;China;Cyprus;Georgia;India;Indonesia;Iran;Iraq;Israel;Japan;Jordan;Kazakhstan;Kuwait;Kyrgyzstan;Laos;Lebanon;Malaysia;Maldives;Mongolia;Myanmar|Burma;Nepal;North Korea|DPRK;Oman;Pakistan;Palestine|State of Palestine;Philippines|The Philippines;Qatar;Saudi Arabia;Singapore;South Korea|Republic of Korea;Sri Lanka;Syria;Tajikistan;Thailand;Timor-Leste|East Timor;Turkey|Türkiye;Turkmenistan;United Arab Emirates|UAE;Uzbekistan;Vietnam;Yemen',
+  // Europe
+  'Albania;Andorra;Austria;Belarus;Belgium;Bosnia and Herzegovina;Bulgaria;Croatia;Czechia|Czech Republic;Denmark;Estonia;Finland;France;Germany;Greece;Hungary;Iceland;Ireland;Italy;Latvia;Liechtenstein;Lithuania;Luxembourg;Malta;Moldova;Monaco;Montenegro;Netherlands|The Netherlands;North Macedonia;Norway;Poland;Portugal;Romania;Russia|Russian Federation;San Marino;Serbia;Slovakia;Slovenia;Spain;Sweden;Switzerland;Ukraine;United Kingdom|UK;Vatican City|Holy See',
+];
 const countries = question('Geography', 'Name a country in Africa, Asia, Europe, or the Americas.',
-  'Argentina;Austria;Brazil;Canada;Chile;China;Denmark;Egypt;Ecuador;France;Ghana;Greece;Haiti;Hungary;India;Indonesia;Ireland;Japan;Kenya;Laos;Latvia;Lebanon;Madagascar;Mexico;Morocco;Nepal;Netherlands;Nigeria;Norway;Oman;Peru;Poland;Portugal;Qatar;Romania;Rwanda;Senegal;Spain;Sweden;Thailand;Tunisia;Uganda;United Kingdom|UK;United States|US|USA;Venezuela;Vietnam;Yemen;Zambia;Zimbabwe',
+  countryBanks.join(';'),
   'Nepal’s flag is the only national flag made from two stacked pennants.');
 const sea = question('Ocean Life', 'Name an animal that lives in the ocean.',
   'Abalone;Anchovy;Barracuda;Beluga;Clam;Cod;Crab;Dolphin;Eel;Flounder;Grouper;Haddock;Herring;Icefish;Jellyfish;Krill;Limpet;Lingcod;Lobster;Mackerel;Manatee;Narwhal;Octopus;Oyster;Prawn;Ray;Salmon;Sardine;Sea anemone;Sea cucumber;Seahorse;Sea lion;Sea urchin;Seal;Shark;Shrimp;Squid;Starfish|Sea star;Swordfish;Tuna;Walrus;Whale',
