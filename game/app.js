@@ -1,4 +1,4 @@
-import { flightPlan, mountFlight } from './flight.js';
+import { flightPlan, mountFlight, mountRoundFlight } from './flight.js';
 import { dailyPuzzles, practicePuzzle } from './puzzles.js';
 import { easternDate, dailyStreak, personalBest } from './dates.js';
 import { roundRule, shareText, summarize } from './rules.js';
@@ -217,6 +217,7 @@ function intermission(puzzle, run) {
         <div class="receipt ${prior.canonical ? 'success' : 'timeout'}">${icon(prior.canonical ? 'check' : 'clock')}
           ${prior.canonical ? `${html(prior.canonical)} · +${prior.points.total} points` : 'Time’s up · 0 points'}
         </div>
+        <canvas class="round-flight" width="256" height="64" aria-hidden="true"></canvas>
         <div class="eyebrow modal-kicker">NEXT CATEGORY</div>
         <h2 id="handoff-title">${html(next.category)}</h2>
         ${letterPanel(run.carried, rule)}
@@ -228,6 +229,7 @@ function intermission(puzzle, run) {
   const dialog = screen.querySelector('#handoff');
   dialog.addEventListener('cancel', event => event.preventDefault());
   dialog.showModal();
+  stopFlight = mountRoundFlight(dialog.querySelector('.round-flight'), run.rounds.length, puzzle.questions.length);
   dialog.querySelector('#continue').addEventListener('click', () => {
     setRun(continueRun(data.runs[active], Date.now()));
     render(true);

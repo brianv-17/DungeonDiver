@@ -1,6 +1,6 @@
 import { matchAnswer, scoreAnswer } from './rules.js';
 
-export const ROUND_MS = 15000;
+export const ROUND_MS = 30000;
 
 export function beginRun(puzzle, mode, now) {
   return {

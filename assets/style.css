@@ -194,7 +194,17 @@ dialog { max-width: 440px; width: calc(100% - 28px); max-height: calc(100% - 28p
 dialog::backdrop { background: #070513d5; }
 .dialog-body { padding: 24px; }
 .dialog-body h2 { font-size: clamp(1.65rem, 6vw, 2.3rem); line-height: 1.12; letter-spacing: -.06em; }
-.modal-kicker { margin: 18px 0 5px; }
+.round-flight {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #161329;
+  image-rendering: pixelated;
+}
+.modal-kicker { margin: 14px 0 5px; }
 #handoff .letter-panel { margin: 15px 0 0; }
 #handoff .full { margin-top: 16px; }
 .modal-note { margin-top: 11px; font-size: .9rem; color: var(--muted); }

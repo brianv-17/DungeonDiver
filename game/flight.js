@@ -82,7 +82,7 @@ function cloud(ctx, x, y, radius, colors) {
   }
 }
 
-function frame(ctx, distance, moving, time) {
+function frame(ctx, distance, moving, time, shipX = 41) {
   const width = ctx.canvas.width;
   const height = ctx.canvas.height;
   const index = zoneAt(distance);
@@ -113,8 +113,8 @@ function frame(ctx, distance, moving, time) {
     if (body.rings) ring(ctx, x, y, size, colors[2], true);
   }
 
-  const x = 41;
-  const y = 41 + (moving ? Math.round(Math.sin(time / 240) * 2) : 0);
+  const x = shipX;
+  const y = Math.floor(height / 2) - 2 + (moving ? Math.round(Math.sin(time / 240) * 2) : 0);
   if (moving) {
     const tail = Math.round(6 + (Math.sin(time / 55) + 1) * 3);
     ctx.fillStyle = '#a766bf';
@@ -129,6 +129,38 @@ function frame(ctx, distance, moving, time) {
       ctx.fillRect(x + col, y + row, 1, 1);
     }
   }
+}
+
+export function mountRoundFlight(canvas, completed, total) {
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const start = (completed - 1) * 100 / total;
+  const end = completed * 100 / total;
+  const duration = 1250;
+  let pending;
+
+  function draw(progress, elapsed) {
+    const eased = progress * progress * (3 - 2 * progress);
+    frame(context, start + (end - start) * eased, progress < 1, elapsed,
+      Math.round(20 + (canvas.width - 60) * eased));
+  }
+
+  if (motion.matches) {
+    draw(1, 0);
+    return;
+  }
+
+  const started = performance.now();
+  draw(0, 0);
+  function advance(now) {
+    const elapsed = now - started;
+    const progress = motion.matches ? 1 : Math.min(1, elapsed / duration);
+    draw(progress, elapsed);
+    if (progress < 1) pending = requestAnimationFrame(advance);
+  }
+  pending = requestAnimationFrame(advance);
+  return () => cancelAnimationFrame(pending);
 }
 
 export function mountFlight(panel, plan, autoplay) {
