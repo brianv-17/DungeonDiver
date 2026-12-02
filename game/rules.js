@@ -80,9 +80,11 @@ export function summarize(puzzle, run) {
 export function shareText(puzzle, run, url) {
   const result = summarize(puzzle, run);
   const set = puzzle.number == null ? 'Practice' : '#' + puzzle.number;
+  const rankIcon = { Grounded: '🌍', Liftoff: '🌙', Orbit: '🛰️', 'Deep Space': '🪐', Supernova: '🌌' };
   return [
-    `Spaceout ${set} · ${result.rank} · ${result.score}/${result.maximum}`,
-    run.rounds.map(round => round.canonical ? '🟩' : '⬜').join(''),
+    `🚀 Spaceout ${set} · ${rankIcon[result.rank]} ${result.rank}`,
+    `⭐ ${result.score}/${result.maximum} · ${result.percent}%`,
+    run.rounds.map(round => round.canonical ? '🔥' : '💨').join(''),
     url,
   ].join('\n');
 }

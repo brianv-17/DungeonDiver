@@ -295,7 +295,7 @@ function results(puzzle, run) {
           </figcaption>
         </figure>
         <div class="result-actions">
-          <button class="button primary" id="share" type="button">${icon('share')} Share result</button>
+          <button class="button primary" id="share" type="button">${icon('share')} Share emoji result</button>
           <button class="button secondary" id="return" type="button">Back to control</button>
         </div>
         <p id="share-status" role="status"></p>
@@ -322,9 +322,9 @@ async function share(text) {
   try {
     await navigator.clipboard.writeText(text);
     const status = screen.querySelector('#share-status');
-    if (status) status.textContent = 'Result copied.';
+    if (status) status.textContent = 'Emoji result copied.';
   } catch {
-    openInfo('Share result', '<p>Select and copy your result.</p><label class="sr-only" for="share-text">Result text</label><textarea id="share-text" rows="4" readonly></textarea>');
+    openInfo('Share emoji result', '<p>Select and copy your flight report.</p><label class="sr-only" for="share-text">Result text</label><textarea id="share-text" rows="6" readonly></textarea>');
     const box = info.querySelector('textarea');
     box.value = text;
     box.focus();
