@@ -82,7 +82,7 @@ function cloud(ctx, x, y, radius, colors) {
   }
 }
 
-function frame(ctx, distance, moving, time, shipX = 41) {
+function frame(ctx, distance, moving, time, shipX = 41, power = 1) {
   const width = ctx.canvas.width;
   const height = ctx.canvas.height;
   const index = zoneAt(distance);
@@ -115,12 +115,16 @@ function frame(ctx, distance, moving, time, shipX = 41) {
 
   const x = shipX;
   const y = Math.floor(height / 2) - 2 + (moving ? Math.round(Math.sin(time / 240) * 2) : 0);
-  if (moving) {
-    const tail = Math.round(6 + (Math.sin(time / 55) + 1) * 3);
+  if (moving && power > 0) {
+    const tail = Math.round(3 + power * (10 + Math.sin(time / 55) * 3));
     ctx.fillStyle = '#a766bf';
     ctx.fillRect(x - tail, y + 4, tail + 1, 1);
     ctx.fillStyle = '#ffd893';
-    ctx.fillRect(x - 5, y + 3, 6, 2);
+    ctx.fillRect(x - Math.ceil(tail / 2), y + 3, Math.ceil(tail / 2) + 1, 2);
+  } else if (moving && time < 475) {
+    const spark = Math.floor(time / 90);
+    ctx.fillStyle = spark < 2 ? '#ffa866' : '#776787';
+    ctx.fillRect(x - spark * 2 - 2, y + 4 - spark % 2, 2, 1);
   }
   for (const [row, pixels] of ship.entries()) {
     for (const [col, pixel] of [...pixels].entries()) {
@@ -131,19 +135,20 @@ function frame(ctx, distance, moving, time, shipX = 41) {
   }
 }
 
-export function mountRoundFlight(canvas, completed, total) {
+export function mountRoundFlight(canvas, completed, total, power) {
   const context = canvas.getContext('2d');
   if (!context) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const start = (completed - 1) * 100 / total;
-  const end = completed * 100 / total;
-  const duration = 1250;
+  const end = start + power * 100 / total;
+  const travel = power ? (canvas.width - 60) * power : 12;
+  const duration = power ? 650 + 600 * power : 850;
   let pending;
 
   function draw(progress, elapsed) {
     const eased = progress * progress * (3 - 2 * progress);
     frame(context, start + (end - start) * eased, progress < 1, elapsed,
-      Math.round(20 + (canvas.width - 60) * eased));
+      Math.round(20 + travel * eased), power);
   }
 
   if (motion.matches) {

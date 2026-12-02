@@ -1,7 +1,7 @@
 import { flightPlan, mountFlight, mountRoundFlight } from './flight.js';
 import { dailyPuzzles, practicePuzzle } from './puzzles.js';
 import { easternDate, dailyStreak, personalBest } from './dates.js';
-import { roundRule, shareText, summarize } from './rules.js';
+import { roundFlightPower, roundRule, shareText, summarize } from './rules.js';
 import { beginRun, continueRun, expire, ROUND_MS, submit } from './run.js';
 
 const screen = document.querySelector('#screen');
@@ -132,7 +132,7 @@ function progress(puzzle, run) {
   return `<ol class="progress" aria-label="Round progress">${puzzle.questions.map((_, i) => {
     const round = run.rounds[i];
     const state = round ? (round.canonical ? 'correct' : 'missed') : i === run.rounds.length ? 'current' : 'upcoming';
-    return `<li class="${state}"><span class="sr-only">Round ${i + 1}: ${state}</span>${round ? icon(round.canonical ? 'check' : 'dash') : ''}</li>`;
+    return `<li class="${state}"><span class="sr-only">Round ${i + 1}: ${state === 'missed' ? 'fizzled out' : state}</span>${round ? icon(round.canonical ? 'check' : 'dash') : ''}</li>`;
   }).join('')}</ol>`;
 }
 
@@ -174,7 +174,7 @@ function play(puzzle, run) {
         ? `<span class="timer">${icon('clock')} Untimed</span>`
         : `<div class="timer" role="timer" aria-live="off">${icon('clock')} <span id="time-left"></span></div>`}
     </div>
-    ${run.deadline === null ? '' : '<div class="time-track" aria-hidden="true"><i id="time-fill"></i></div>'}
+    ${run.deadline === null ? '' : '<div class="fuel-tank" aria-hidden="true"><div id="time-fill" class="fuel-fill"></div></div>'}
     <h1 class="prompt" id="question">${html(question.prompt)}</h1>
     ${letterPanel(run.carried, rule)}
     <form id="answer-form">
@@ -209,13 +209,14 @@ function play(puzzle, run) {
 function intermission(puzzle, run) {
   const next = puzzle.questions[run.rounds.length];
   const prior = run.rounds.at(-1);
+  const power = roundFlightPower(puzzle.questions[run.rounds.length - 1], prior);
   const rule = roundRule(next, run.carried);
   screen.innerHTML = frame(puzzle, run, `
     <div class="standby"><span class="eyebrow">BETWEEN ROUNDS</span></div>
     <dialog id="handoff" class="${rule.golden ? 'gold-dialog' : ''}" aria-labelledby="handoff-title">
       <div class="dialog-body">
         <div class="receipt ${prior.canonical ? 'success' : 'timeout'}">${icon(prior.canonical ? 'check' : 'clock')}
-          ${prior.canonical ? `${html(prior.canonical)} · +${prior.points.total} points` : 'Time’s up · 0 points'}
+          ${prior.canonical ? `${html(prior.canonical)} · +${prior.points.total} points` : 'Fizzled out · 0 points'}
         </div>
         <canvas class="round-flight" width="256" height="64" aria-hidden="true"></canvas>
         <div class="eyebrow modal-kicker">NEXT CATEGORY</div>
@@ -229,7 +230,7 @@ function intermission(puzzle, run) {
   const dialog = screen.querySelector('#handoff');
   dialog.addEventListener('cancel', event => event.preventDefault());
   dialog.showModal();
-  stopFlight = mountRoundFlight(dialog.querySelector('.round-flight'), run.rounds.length, puzzle.questions.length);
+  stopFlight = mountRoundFlight(dialog.querySelector('.round-flight'), run.rounds.length, puzzle.questions.length, power);
   dialog.querySelector('#continue').addEventListener('click', () => {
     setRun(continueRun(data.runs[active], Date.now()));
     render(true);
@@ -248,13 +249,13 @@ function roundDetails(puzzle, run) {
       <summary>
         <span class="result-icon ${round.canonical ? 'success' : 'timeout'}">${icon(round.canonical ? 'check' : 'dash')}</span>
         <span class="detail-category"><small>Round ${i + 1}</small><strong>${html(question.category)}</strong></span>
-        <span class="round-total">${points.total} pts</span>${icon('chevron')}
+        <span class="round-total${round.canonical ? '' : ' fizzled'}">${round.canonical ? `${points.total} pts` : 'Fizzled out'}</span>${icon('chevron')}
       </summary>
       <div class="detail-body">
         <p class="detail-prompt">${html(question.prompt)}</p>
         <span class="eyebrow ${rule.golden ? 'gold-text' : ''}">${ruleText}</span>
         <dl>
-          <div><dt>Accepted answer</dt><dd>${round.canonical ? html(round.canonical) : 'Timed out'}</dd></div>
+          <div><dt>Accepted answer</dt><dd>${round.canonical ? html(round.canonical) : 'Fizzled out'}</dd></div>
           ${alternative ? `<div><dt>${round.canonical ? 'Another qualifying answer' : 'A qualifying answer'}</dt><dd>${html(alternative.canonical)}</dd></div>` : ''}
           <div><dt>Rare letters</dt><dd>${letters || 'None'}${points.rarity === 32 ? ' (32-point cap)' : ''}</dd></div>
         </dl>
@@ -394,7 +395,9 @@ function paintClock(run, now) {
   const content = Math.ceil(left / 1000) + 's';
   if (clock.textContent !== content) clock.textContent = content;
   clock.parentElement.classList.toggle('urgent', left <= 5000);
-  screen.querySelector('#time-fill').style.transform = `scaleX(${left / ROUND_MS})`;
+  const fuel = screen.querySelector('#time-fill');
+  fuel.style.width = `${left / ROUND_MS * 100}%`;
+  fuel.parentElement.classList.toggle('urgent', left <= 5000);
 }
 
 function tick() {

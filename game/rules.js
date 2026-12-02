@@ -30,6 +30,14 @@ export function scoreAnswer(canonical) {
   return { base, length, rarity, rareLetters, total: base + length + rarity };
 }
 
+export function roundFlightPower(question, round) {
+  if (!round.points) return 0;
+  const best = Math.max(0, ...roundRule(question, round.carried).eligible.map(entry =>
+    scoreAnswer(entry.canonical).total
+  ));
+  return best ? Math.min(1, round.points.total / best) : 0;
+}
+
 export function matchAnswer(question, carried, input) {
   const guess = normalize(input);
   if (!guess) return null;
