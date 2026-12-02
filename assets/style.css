@@ -270,7 +270,7 @@ dialog::backdrop { background: #070513d5; }
 .instructions li { margin-bottom: 11px; padding-left: 3px; }
 .instructions strong { color: var(--text); }
 .instruction-note { color: var(--muted); margin-top: 16px; font-size: .92rem; }
-.stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .stats-grid div { min-width: 0; color: var(--muted); text-align: center; font-size: .76rem; padding: 10px 3px; border: 1px solid var(--line); border-radius: 8px; background: #161429; }
 .stats-grid strong, .stats-grid span { display: block; }
 .stats-grid strong { color: var(--lime); font: 700 1.5rem var(--mono); margin-bottom: 4px; }
@@ -406,3 +406,18 @@ textarea { width: 100%; margin-top: 10px; resize: vertical; }
   padding: 4px 8px;
 }
 .flight-control:hover { background: #403360; }
+
+.highlights { margin-top: 14px; }
+.highlights h2 { font-size: 1.18rem; margin: 0 0 8px; }
+.highlights p { margin: 8px 0 0; font-size: .88rem; }
+.highlights strong { color: var(--lime); margin-right: 5px; }
+.chain-note { color: var(--muted); font-size: .83rem; margin: 0 0 10px; }
+.log-title { font-size: .95rem; margin: 15px 0 6px; }
+.log-calendar, .tier-tally { margin: 0; padding: 0; list-style: none; }
+.log-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.log-calendar li { background: #161329; border: 1px solid var(--line); text-align: center; }
+.log-calendar .played { color: var(--lime); }
+.log-calendar time { display: block; padding: 5px 0; font: .7rem var(--mono); }
+.log-calendar time[aria-current] { outline: 1px solid var(--lime); }
+.tier-tally li { display: flex; gap: 8px; padding: 3px 0; font-size: .85rem; }
+.tier-tally b { margin-left: auto; }

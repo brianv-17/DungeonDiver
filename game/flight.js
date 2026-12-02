@@ -146,7 +146,7 @@ function drawExhaust(ctx, x, y, time, intensity) {
   }
 }
 
-function frame(ctx, distance, moving, time, shipX, power, intensity) {
+function frame(ctx, distance, moving, time, shipX, power, intensity, descent = 0) {
   const width = ctx.canvas.width;
   const height = ctx.canvas.height;
   const index = zoneAt(distance);
@@ -162,11 +162,13 @@ function frame(ctx, distance, moving, time, shipX, power, intensity) {
     const shift = Math.round(camera * (star.near ? .31 : .10));
     const x = ((star.x - shift) % width + width) % width;
     ctx.fillStyle = star.light;
-    ctx.fillRect(x, star.y, moving && star.near ? 2 + Math.floor(intensity * 9) : 1, star.near ? 2 : 1);
+    const y = (star.y + height - Math.round(descent * (star.near ? .8 : .33))) % height;
+    ctx.fillRect(x, y, moving && star.near ? 2 + Math.floor(intensity * 9) : 1, star.near ? 2 : 1);
   }
   for (const body of landmarks) {
     const x = Math.round((body.at - distance) * 13 + (body.at === 0 ? 39 : 151));
-    const { y, size, colors } = body;
+    const { size, colors } = body;
+    const y = body.y - Math.round(descent * .6);
     if (x < -65 || x > width + 65) continue;
     if (body.nebula) {
       cloud(ctx, x, y, size, colors);
@@ -178,7 +180,7 @@ function frame(ctx, distance, moving, time, shipX, power, intensity) {
   }
 
   const x = shipX;
-  const y = Math.floor(height / 2) - 2 + (moving ? Math.round(Math.sin(time / 240) * 2) : 0);
+  const y = Math.floor(height / 2) - 2 + descent + (moving ? Math.round(Math.sin(time / 240) * 2) : 0);
   if (moving && power > 0) {
     drawExhaust(ctx, x, y + 4, time, intensity);
   } else if (moving && time < 475) {
@@ -209,7 +211,8 @@ export function mountRoundFlight(canvas, completed, total, power) {
     const eased = progress * progress * (3 - 2 * progress);
     const distance = start + (end - start) * eased;
     const intensity = power * (.38 + .40 * distance / 100 + .22 * eased);
-    frame(context, distance, progress < 1, elapsed, Math.round(30 + travel * eased), power, intensity);
+    const descent = Math.round(18 * power * eased);
+    frame(context, distance, progress < 1, elapsed, Math.round(30 + travel * eased), power, intensity, descent);
   }
 
   if (motion.matches) {

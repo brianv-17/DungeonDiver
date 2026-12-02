@@ -1,7 +1,7 @@
 import { flightPlan, mountFlight, mountRoundFlight } from './flight.js';
 import { dailyPuzzles, practicePuzzle } from './puzzles.js';
-import { easternDate, dailyStreak, personalBest } from './dates.js';
-import { answerTier, roundFlightPower, roundRule, shareText, summarize } from './rules.js';
+import { easternDate, dailyStreak, longestStreak, personalBest, previousDate } from './dates.js';
+import { answerTier, answerTiers, reviewChoice, roundFlightPower, roundRule, shareText, summarize } from './rules.js';
 import { beginRun, continueRun, expire, ROUND_MS, submit } from './run.js';
 
 const screen = document.querySelector('#screen');
@@ -208,7 +208,7 @@ function play(puzzle, run) {
 
 function tierBadge(points) {
   const tier = answerTier(points);
-  return tier ? `<span class="answer-tier ${tier.style}">${tier.name}</span>` : '';
+  return tier ? `<span class="answer-tier ${tier.style}"><span aria-hidden="true">${tier.emoji}</span> <span class="tier-name">${tier.name}</span></span>` : '';
 }
 
 function intermission(puzzle, run) {
@@ -222,7 +222,7 @@ function intermission(puzzle, run) {
       <div class="dialog-body">
         <div class="round-receipt">
           <div class="receipt ${prior.canonical ? 'success' : 'timeout'}">${icon(prior.canonical ? 'check' : 'clock')}
-            ${prior.canonical ? `${html(prior.canonical)} · +${prior.points.total} points` : 'Fizzled out · 0 points'}
+            ${prior.canonical ? `${html(prior.canonical)} · +${prior.points.total} points` : '🌑 Fizzled out · 0 points'}
           </div>
           ${tierBadge(prior.points?.total)}
         </div>
@@ -245,11 +245,11 @@ function intermission(puzzle, run) {
   });
 }
 
-function roundDetails(puzzle, run) {
+function roundDetails(puzzle, run, choices) {
   return run.rounds.map((round, i) => {
     const question = puzzle.questions[i];
     const rule = roundRule(question, round.carried);
-    const alternative = rule.eligible.find(entry => entry.canonical !== round.canonical);
+    const alternative = choices[i];
     const points = round.points ?? { base: 0, length: 0, rarity: 0, rareLetters: [], total: 0 };
     const ruleText = rule.golden ? 'Golden Letter · Any starting letter' : round.carried ? `Starts with ${round.carried}` : 'Any starting letter';
     const letters = points.rareLetters.map(entry => `${entry.letter} +${entry.points}`).join(' · ');
@@ -267,14 +267,38 @@ function roundDetails(puzzle, run) {
         <span class="eyebrow ${rule.golden ? 'gold-text' : ''}">${ruleText}</span>
         <dl>
           <div><dt>Accepted answer</dt><dd>${round.canonical ? html(round.canonical) : 'Fizzled out'}</dd></div>
-          ${alternative ? `<div><dt>${round.canonical ? 'Another qualifying answer' : 'A qualifying answer'}</dt><dd>${html(alternative.canonical)}</dd></div>` : ''}
+          ${alternative ? `<div><dt>${alternative.gain > 0 && round.canonical ? 'Higher-scoring option' : 'Another qualifying answer'}</dt><dd>${html(alternative.entry.canonical)} · ${alternative.points} pts</dd></div>` : ''}
           <div><dt>Rare letters</dt><dd>${letters || 'None'}${points.rarity === 32 ? ' (32-point cap)' : ''}</dd></div>
         </dl>
+        ${alternative?.next ? `<p class="chain-note">${chainNote(alternative)}</p>` : ''}
         <div class="breakdown"><span>Base <b>${points.base}</b></span><span>Length <b>${points.length}</b></span><span>Rarity <b>${points.rarity}</b></span></div>
         ${question.fact ? `<p class="fact">${icon('spark')} <span>${html(question.fact)}</span></p>` : ''}
       </div>
     </details>`;
   }).join('');
+}
+
+function chainNote(choice) {
+  const { next, carried } = choice;
+  return next.golden
+    ? `${carried} would trigger a Golden Letter in ${html(next.category)}.`
+    : `Your next answer in ${html(next.category)} would start with ${carried}.`;
+}
+
+function reviewHighlights(puzzle, run, choices) {
+  const best = run.rounds.reduce((top, round) =>
+    round.points && (!top || round.points.total > top.points.total) ? round : top, null);
+  const fact = puzzle.questions.find(question => question.fact)?.fact;
+  const other = choices.reduce((top, choice, index) =>
+    choice?.gain > (top?.choice.gain ?? 0) ? { choice, index } : top, null);
+  if (!best && !fact && !other) return '';
+  return `<section class="panel highlights" aria-labelledby="highlights-title">
+    <h2 id="highlights-title">Mission highlights</h2>
+    ${best ? `<p><strong>Best answer</strong> ${html(best.canonical)} · ${best.points.total} pts ${tierBadge(best.points.total)}</p>` : ''}
+    ${fact ? `<p class="fact">${icon('spark')} <span>${html(fact)}</span></p>` : ''}
+    ${other ? `<p><strong>Round ${other.index + 1} alternative</strong> ${html(other.choice.entry.canonical)} · +${other.choice.gain} pts that round.
+      ${other.choice.next ? chainNote(other.choice) : ''}</p>` : ''}
+  </section>`;
 }
 
 function results(puzzle, run) {
@@ -285,6 +309,9 @@ function results(puzzle, run) {
   const best = personalBest(completions);
   const text = shareText(puzzle, run, gameUrl.href);
   const plan = flightPlan(score, maximum);
+  const choices = run.rounds.map((round, index) =>
+    reviewChoice(puzzle.questions[index], round, puzzle.questions[index + 1])
+  );
   screen.innerHTML = `
     <section class="play-wrap results-wrap">
       <div class="panel result-hero">
@@ -312,8 +339,9 @@ function results(puzzle, run) {
         <p id="share-status" role="status"></p>
       </div>
       <div class="record"><span>${icon('stats')} Daily best <b>${best ? best.percent + '%' : '–'}</b></span><span>${icon('spark')} Daily streak <b>${streak} ${streak === 1 ? 'day' : 'days'}</b></span></div>
+      ${reviewHighlights(puzzle, run, choices)}
       <h2 class="review-title">Round review</h2>
-      ${roundDetails(puzzle, run)}
+      ${roundDetails(puzzle, run, choices)}
     </section>`;
   stopFlight = mountFlight(screen.querySelector('.flight'), plan, !playedFlights.has(run));
   playedFlights.add(run);
@@ -365,13 +393,41 @@ function showHelp() {
 function showStats() {
   const completions = completed();
   const best = personalBest(completions);
+  const today = easternDate();
+  const counts = new Map();
+  for (const date of Object.keys(completions)) {
+    for (const round of data.runs[date].rounds) {
+      const tier = answerTier(round.points?.total);
+      if (tier) counts.set(tier, (counts.get(tier) ?? 0) + 1);
+    }
+  }
+  let date = today;
+  const days = Array.from({ length: 14 }, () => {
+    const day = date;
+    date = previousDate(day);
+    return day;
+  }).reverse();
   openInfo('Flight log', `
     <div class="stats-grid">
       <div><strong>${Object.keys(completions).length}</strong><span>Daily relays</span></div>
-      <div><strong>${dailyStreak(completions)}</strong><span>Day streak</span></div>
+      <div><strong>${dailyStreak(completions, today)}</strong><span>Day streak</span></div>
+      <div><strong>${longestStreak(completions)}</strong><span>Longest streak</span></div>
       <div><strong>${best ? best.percent + '%' : '–'}</strong><span>Personal best</span></div>
     </div>
-    <p class="instruction-note">${best ? 'Stats count completed daily relays on their Eastern puzzle dates.' : 'Complete a daily relay to begin your flight log.'}</p>`);
+    <h3 class="log-title">Last 14 days</h3>
+    <ol class="log-calendar">
+      ${days.map(day => {
+        const played = Object.hasOwn(completions, day);
+        const scheduled = Boolean(puzzleFor(day));
+        const label = played ? `Completed, ${completions[day].percent}%` :
+          scheduled ? (day === today ? 'Available' : 'Missed') : 'No scheduled mission';
+        return `<li class="${played ? 'played' : ''}" title="${labelDate(day)} · ${label}"><time datetime="${day}" ${day === today ? 'aria-current="date"' : ''}><span aria-hidden="true">${played ? '✓' : scheduled ? (day === today ? '○' : '×') : '–'} ${Number(day.slice(-2))}</span><span class="sr-only">${labelDate(day)}, ${label}</span></time></li>`;
+      }).join('')}
+    </ol>
+    <h3 class="log-title">Answer tiers earned</h3>
+    <ul class="tier-tally">${[...answerTiers].reverse().map(tier =>
+      `<li><span aria-hidden="true">${tier.emoji}</span> ${tier.name}<b>${counts.get(tier) ?? 0}</b></li>`
+    ).join('')}</ul>`);
 }
 
 function returnHome() {

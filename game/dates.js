@@ -26,6 +26,18 @@ export function dailyStreak(completions, today = easternDate()) {
   return streak;
 }
 
+export function longestStreak(completions) {
+  let best = 0;
+  let streak = 0;
+  let last;
+  for (const date of Object.keys(completions).sort()) {
+    streak = last === previousDate(date) ? streak + 1 : 1;
+    best = Math.max(streak, best);
+    last = date;
+  }
+  return best;
+}
+
 export function personalBest(completions) {
   return Object.values(completions).reduce((best, result) =>
     !best || result.score * best.maximum > best.score * result.maximum ? result : best, null);

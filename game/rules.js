@@ -30,12 +30,12 @@ export function scoreAnswer(canonical) {
   return { base, length, rarity, rareLetters, total: base + length + rarity };
 }
 
-const answerTiers = [
-  { minimum: 70, name: 'Beyond the Stars', style: 'beyond' },
-  { minimum: 60, name: 'Pulsar', style: 'pulsar' },
-  { minimum: 50, name: 'Comet', style: 'comet' },
-  { minimum: 41, name: 'Meteor', style: 'meteor' },
-  { minimum: 1, name: 'Moon Dust', style: 'moon-dust' },
+export const answerTiers = [
+  { minimum: 70, name: 'Beyond the Stars', style: 'beyond', emoji: '🌌' },
+  { minimum: 60, name: 'Pulsar', style: 'pulsar', emoji: '💫' },
+  { minimum: 50, name: 'Meteor', style: 'meteor', emoji: '🌠' },
+  { minimum: 41, name: 'Comet', style: 'comet', emoji: '☄️' },
+  { minimum: 1, name: 'Moon Dust', style: 'moon-dust', emoji: '🌙' },
 ];
 
 export function answerTier(points) {
@@ -48,6 +48,23 @@ export function roundFlightPower(question, round) {
     scoreAnswer(entry.canonical).total
   ));
   return best ? Math.min(1, round.points.total / best) : 0;
+}
+
+export function reviewChoice(question, round, nextQuestion) {
+  let best = null;
+  for (const entry of roundRule(question, round.carried).eligible) {
+    if (entry.canonical === round.canonical) continue;
+    const points = scoreAnswer(entry.canonical).total;
+    if (!best || points > best.points) best = { entry, points };
+  }
+  if (!best) return null;
+  const carried = best.entry.letters.at(-1);
+  return {
+    ...best,
+    carried,
+    gain: best.points - (round.points?.total ?? 0),
+    next: nextQuestion ? { category: nextQuestion.category, golden: roundRule(nextQuestion, carried).golden } : null,
+  };
 }
 
 export function matchAnswer(question, carried, input) {
@@ -96,7 +113,7 @@ export function shareText(puzzle, run, url) {
   return [
     `🚀 Spaceout ${set} · ${rankIcon[result.rank]} ${result.rank}`,
     `⭐ ${result.score}/${result.maximum} · ${result.percent}%`,
-    run.rounds.map(round => round.canonical ? '🚀' : '☄️').join(''),
+    run.rounds.map(round => answerTier(round.points?.total)?.emoji ?? '🌑').join(''),
     url,
   ].join('\n');
 }
