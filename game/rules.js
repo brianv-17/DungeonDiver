@@ -1,0 +1,80 @@
+export function normalize(value) {
+  return value.normalize('NFKD').toUpperCase().replace(/[^A-Z]/g, '');
+}
+
+export function answer(raw) {
+  const [canonical, ...aliases] = raw.split('|');
+  return { canonical, aliases, letters: normalize(canonical) };
+}
+
+export function roundRule(question, carried = null) {
+  const bank = question.answers.map(answer);
+  const matching = carried ? bank.filter(entry => entry.letters[0] === carried) : bank;
+  const golden = Boolean(carried && !matching.length && bank.length);
+  return { matching: matching.length, golden, eligible: golden ? bank : matching };
+}
+
+const weights = Object.fromEntries(
+  ['AEIOULNRST', 'DGBCMP', 'FHVWY', 'K', 'JX', 'QZ']
+    .flatMap((letters, weight) => [...letters].map(letter => [letter, weight])),
+);
+
+export function scoreAnswer(canonical) {
+  const letters = normalize(canonical);
+  const rareLetters = [...new Set(letters)]
+    .filter(letter => weights[letter] > 0)
+    .map(letter => ({ letter, points: 2 * weights[letter] }));
+  const base = 20;
+  const length = 3 * Math.min(letters.length, 16);
+  const rarity = Math.min(32, rareLetters.reduce((sum, letter) => sum + letter.points, 0));
+  return { base, length, rarity, rareLetters, total: base + length + rarity };
+}
+
+export function matchAnswer(question, carried, input) {
+  const guess = normalize(input);
+  if (!guess) return null;
+  return roundRule(question, carried).eligible.find(entry =>
+    entry.letters === guess || entry.aliases.some(alias => normalize(alias) === guess)
+  ) ?? null;
+}
+
+export function puzzleMaximum(puzzle) {
+  const carriedLetters = [null, ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  let next = new Map(carriedLetters.map(letter => [letter, 0]));
+  for (const question of [...puzzle.questions].reverse()) {
+    next = new Map(carriedLetters.map(carried => [
+      carried,
+      Math.max(next.get(carried), ...roundRule(question, carried).eligible.map(entry =>
+        scoreAnswer(entry.canonical).total + next.get(entry.letters.at(-1))
+      )),
+    ]));
+  }
+  return next.get(null);
+}
+
+export function rankFor(score, maximum) {
+  const tier = maximum ? [85, 70, 55, 35].find(cutoff => score * 100 >= maximum * cutoff) : null;
+  const names = { 85: 'Supernova', 70: 'Deep Space', 55: 'Orbit', 35: 'Liftoff' };
+  return names[tier] ?? 'Grounded';
+}
+
+export function summarize(puzzle, run) {
+  const score = run.rounds.reduce((sum, round) => sum + (round.points?.total ?? 0), 0);
+  const maximum = puzzleMaximum(puzzle);
+  return {
+    score, maximum,
+    percent: maximum ? Math.round(score / maximum * 100) : 0,
+    rank: rankFor(score, maximum),
+    correct: run.rounds.filter(round => round.canonical).length,
+  };
+}
+
+export function shareText(puzzle, run, url) {
+  const result = summarize(puzzle, run);
+  const set = puzzle.number == null ? 'Practice' : '#' + puzzle.number;
+  return [
+    `Spaceout ${set} · ${result.rank} · ${result.score}/${result.maximum}`,
+    run.rounds.map(round => round.canonical ? '🟩' : '⬜').join(''),
+    url,
+  ].join('\n');
+}
