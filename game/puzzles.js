@@ -1,3 +1,5 @@
+import { decemberBanks, decemberSchedule } from './december.js';
+
 const question = (category, prompt, answers, fact) => ({
   category, prompt, answers: answers.split(';'), ...(fact ? { fact } : {}),
 });
@@ -67,10 +69,20 @@ const space = question('Astronomy', 'Name an object or structure found in outer 
   'Asteroid;Binary star;Black hole;Comet;Dwarf planet;Exoplanet;Filament|Galaxy filament;Galaxy;Globular cluster;Kuiper belt object;Moon;Nebula;Neutron star;Planet;Pulsar;Quasar;Red giant;Star;Supernova remnant;Trans-Neptunian object|TNO;White dwarf',
   'A pulsar is a rotating neutron star that emits beams of radiation.');
 
+const allBanks = {
+  planets, instruments, fruit, land, elements, countries, sea, colors, birds, herbs,
+  trees, sports, gems, space, weather, insects, grains, shapes, ...decemberBanks,
+};
+
 export const dailyPuzzles = [
   { date: '2026-12-02', number: 1, questions: [planets, instruments, fruit, land, elements, countries, sea, colors] },
   { date: '2026-12-03', number: 2, questions: [birds, herbs, trees, sports, gems, colors, land, space] },
   { date: '2026-12-04', number: 3, questions: [weather, sea, elements, insects, instruments, countries, trees, gems] },
+  ...decemberSchedule.map((route, offset) => ({
+    date: `2026-12-${String(5 + offset).padStart(2, '0')}`,
+    number: 4 + offset,
+    questions: route.split(' ').map(key => allBanks[key]),
+  })),
 ];
 
 export const practicePuzzle = {

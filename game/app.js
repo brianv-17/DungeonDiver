@@ -1,7 +1,7 @@
 import { flightPlan, mountFlight, mountRoundFlight } from './flight.js';
 import { dailyPuzzles, practicePuzzle } from './puzzles.js';
 import { easternDate, dailyStreak, longestStreak, personalBest, previousDate } from './dates.js';
-import { answerTier, answerTiers, reviewChoice, roundFlightPower, roundRule, shareText, summarize } from './rules.js';
+import { answerTier, answerTiers, matchAnswer, reviewChoice, roundFlightPower, roundRule, shareText, suggestAnswer, summarize } from './rules.js';
 import { beginRun, continueRun, expire, ROUND_MS, submit } from './run.js';
 
 const screen = document.querySelector('#screen');
@@ -184,14 +184,25 @@ function play(puzzle, run) {
         <input id="answer" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="160" placeholder="${rule.golden ? 'Any starting letter…' : run.carried ? `Starts with ${run.carried}…` : 'Type an answer…'}" ${rule.golden ? 'class="gold-input"' : ''} aria-describedby="feedback">
         <button class="button primary" type="submit">Submit</button>
       </div>
+      <button class="answer-suggestion" type="button" hidden></button>
     </form>`);
   paintClock(run, Date.now());
-  screen.querySelector('#answer-form').addEventListener('submit', event => {
+  const form = screen.querySelector('#answer-form');
+  const input = form.querySelector('#answer');
+  const feedback = form.querySelector('#feedback');
+  const suggestionButton = form.querySelector('.answer-suggestion');
+  let suggestion;
+
+  form.addEventListener('submit', event => {
     event.preventDefault();
-    const input = screen.querySelector('#answer');
     const { run: updated, outcome } = submit(puzzle, data.runs[active], input.value, Date.now());
     if (outcome === 'wrong') {
-      screen.querySelector('#feedback').innerHTML = '<span>NO MATCH · TRY AGAIN</span>';
+      const wrongLetter = run.carried && !rule.golden && matchAnswer(question, null, input.value);
+      suggestion = wrongLetter ? null : suggestAnswer(question, run.carried, input.value);
+      feedback.innerHTML = wrongLetter ? `<span>STARTS WITH ${run.carried} · TRY AGAIN</span>`
+        : suggestion ? '<span>DID YOU MEAN?</span>' : '<span>NO MATCH · TRY AGAIN</span>';
+      suggestionButton.hidden = !suggestion;
+      suggestionButton.textContent = suggestion ? `Use ${suggestion}` : '';
       input.setAttribute('aria-invalid', 'true');
       input.focus();
       input.select();
@@ -200,9 +211,16 @@ function play(puzzle, run) {
       render(true);
     }
   });
-  screen.querySelector('#answer').addEventListener('input', event => {
-    event.currentTarget.removeAttribute('aria-invalid');
-    screen.querySelector('#feedback').textContent = '';
+  suggestionButton.addEventListener('click', () => {
+    if (!suggestion) return;
+    input.value = suggestion;
+    form.requestSubmit();
+  });
+  input.addEventListener('input', () => {
+    input.removeAttribute('aria-invalid');
+    feedback.textContent = '';
+    suggestionButton.hidden = true;
+    suggestion = null;
   });
 }
 
@@ -226,7 +244,10 @@ function intermission(puzzle, run) {
           </div>
           ${tierBadge(prior.points?.total)}
         </div>
-        <canvas class="round-flight" width="256" height="64" aria-hidden="true"></canvas>
+        <figure class="round-transit" aria-hidden="true">
+          <canvas class="round-flight" width="256" height="94"></canvas>
+          <figcaption></figcaption>
+        </figure>
         <div class="eyebrow modal-kicker">NEXT CATEGORY</div>
         <h2 id="handoff-title">${html(next.category)}</h2>
         ${letterPanel(run.carried, rule)}
@@ -238,7 +259,7 @@ function intermission(puzzle, run) {
   const dialog = screen.querySelector('#handoff');
   dialog.addEventListener('cancel', event => event.preventDefault());
   dialog.showModal();
-  stopFlight = mountRoundFlight(dialog.querySelector('.round-flight'), run.rounds.length, puzzle.questions.length, power);
+  stopFlight = mountRoundFlight(dialog.querySelector('.round-transit'), run.rounds.length, puzzle.questions.length, power);
   dialog.querySelector('#continue').addEventListener('click', () => {
     setRun(continueRun(data.runs[active], Date.now()));
     render(true);
@@ -321,14 +342,14 @@ function results(puzzle, run) {
         <p class="result-meta">${percent}% of maximum <span>·</span> ${correct}/${puzzle.questions.length} correct</p>
         ${progress(puzzle, run)}
         <figure class="flight" aria-label="Flight path">
-          <canvas width="256" height="86" aria-hidden="true"></canvas>
+          <canvas width="256" height="100" aria-hidden="true"></canvas>
           <div class="flight-track" aria-hidden="true">
             <div class="flight-fill"></div>
             <i style="left:35%"></i><i style="left:55%"></i><i style="left:70%"></i><i style="left:85%"></i>
           </div>
           <figcaption class="flight-caption">
             <span class="sr-only">Final destination: ${plan.destination}, ${Math.round(plan.distance)} light-years.</span>
-            <span class="flight-readout" id="flight-readout" aria-hidden="true"></span>
+            <span><span class="flight-readout" id="flight-readout" aria-hidden="true"></span><small class="flight-landmark" aria-hidden="true"></small></span>
             <button type="button" class="flight-control" id="flight-control" hidden>Replay flight</button>
           </figcaption>
         </figure>
@@ -385,7 +406,7 @@ function showHelp() {
       <li><strong>Start anywhere.</strong> Give a trivia answer from the curated bank. Your first answer can start with any letter.</li>
       <li><strong>Carry the last letter.</strong> The final letter of the accepted answer starts the next round. A timeout keeps the same letter.</li>
       <li><strong>Watch for gold.</strong> When the carried letter has zero matches, a Golden Letter lets you answer with any starting letter.</li>
-      <li><strong>Beat the clock.</strong> You get ${ROUND_MS / 1000} seconds per daily prompt and can try again after a wrong answer. The next clock starts when you select Continue.</li>
+      <li><strong>Beat the clock.</strong> You get ${ROUND_MS / 1000} seconds per daily prompt and can try again after a wrong answer. If you see a spelling suggestion, choose it to submit it. The next clock starts when you select Continue.</li>
     </ol>
     <p class="instruction-note">Each answer earns base, length and rare-letter points. The total determines its answer tier. Practice follows the same chain rules at your own pace.</p>`);
 }

@@ -1,3 +1,5 @@
+import { drawScenery, landmarkAt } from './scenery.js';
+
 const zones = [
   { at: 0, title: 'Launchpad', sky: [17, 17, 37] },
   { at: 35, title: 'Lunar orbit', sky: [24, 20, 53] },
@@ -22,18 +24,6 @@ const stars = Array.from({ length: 110 }, (_, i) => ({
   near: i % 4 === 0,
 }));
 
-const landmarks = [
-  { at: 0, y: 110, size: 42, colors: ['#374b5c', '#213747', '#698782'], rings: false },
-  { at: 32, y: 48, size: 23, colors: ['#a8a1c1', '#5b527d', '#e0d9eb'], rings: false },
-  { at: 48, y: 17, size: 6, colors: ['#a8839e', '#684e73', '#cba6ac'], rock: true },
-  { at: 52, y: 61, size: 10, colors: ['#aa8299', '#715274', '#e3aeae'], rock: true },
-  { at: 56, y: 30, size: 9, colors: ['#a481a8', '#72527a', '#dbacc5'], rock: true },
-  { at: 59, y: 73, size: 5, colors: ['#9e7b9c', '#674f72', '#ce9aab'], rock: true },
-  { at: 70, y: 43, size: 26, colors: ['#a897dd', '#6c5b9d', '#e5c4e9'], rings: true },
-  { at: 86, y: 38, size: 26, colors: ['#4a326e', '#432b60', '#784b8d'], nebula: true },
-  { at: 98, y: 45, size: 19, colors: ['#68428e', '#312047', '#a56ed1'], nebula: true },
-];
-
 const ship = [
   '       b      ',
   '      bb      ',
@@ -44,43 +34,6 @@ const ship = [
   '   bbbbb      ',
 ];
 const hull = { w: '#f5f5ff', b: '#a29ec9', p: '#5750a6' };
-
-function disk(ctx, x, y, radius, colors, rock) {
-  for (let row = -radius; row <= radius; row++) {
-    const width = Math.floor(Math.sqrt(radius * radius - row * row));
-    const edge = rock ? Math.max(0, width - Math.abs((row * 5) % 3)) : width;
-    ctx.fillStyle = row > radius * .34 ? colors[1] : colors[0];
-    ctx.fillRect(x - edge, y + row, edge * 2 + 1, 1);
-    const glow = Math.round(edge * (row < 0 ? .55 : .18));
-    ctx.fillStyle = colors[2];
-    if (row < radius * .3 && glow) ctx.fillRect(x - edge + 1, y + row, glow, 1);
-  }
-  ctx.fillStyle = colors[1];
-  ctx.fillRect(x + Math.round(radius * .2), y - Math.round(radius * .35), Math.max(2, radius >> 2), 2);
-  ctx.fillRect(x - Math.round(radius * .45), y + 1, Math.max(2, radius >> 2), 2);
-}
-
-function ring(ctx, x, y, radius, color, front) {
-  ctx.fillStyle = color;
-  for (let i = 0; i <= 60; i++) {
-    const angle = (i / 60 + (front ? 0 : 1)) * Math.PI;
-    const along = Math.cos(angle) * radius * 1.7;
-    const height = Math.sin(angle) * radius * .34;
-    ctx.fillRect(x + Math.round(along), y + Math.round(height - along * .32), 2, 1);
-  }
-}
-
-function cloud(ctx, x, y, radius, colors) {
-  for (let row = -radius; row < radius; row += 2) {
-    const width = Math.round(2 * Math.sqrt(radius * radius - row * row));
-    for (let col = -width; col <= width; col += 2) {
-      const density = Math.abs(Math.sin(col * 1.1 + row * .62) * Math.cos(row * 1.7 - col * .23));
-      if (density < .33) continue;
-      ctx.fillStyle = colors[density > .82 ? 2 : density > .55 ? 0 : 1];
-      ctx.fillRect(x + col, y + row - Math.round(col * .22), 2, 2);
-    }
-  }
-}
 
 const exhaustStages = [
   { outer: '#cf623c', middle: '#ffae52', core: '#fff2b2' },
@@ -165,19 +118,7 @@ function frame(ctx, distance, moving, time, shipX, power, intensity, descent = 0
     const y = (star.y + height - Math.round(descent * (star.near ? .8 : .33))) % height;
     ctx.fillRect(x, y, moving && star.near ? 2 + Math.floor(intensity * 9) : 1, star.near ? 2 : 1);
   }
-  for (const body of landmarks) {
-    const x = Math.round((body.at - distance) * 13 + (body.at === 0 ? 39 : 151));
-    const { size, colors } = body;
-    const y = body.y - Math.round(descent * .6);
-    if (x < -65 || x > width + 65) continue;
-    if (body.nebula) {
-      cloud(ctx, x, y, size, colors);
-      continue;
-    }
-    if (body.rings) ring(ctx, x, y, size, colors[2], false);
-    disk(ctx, x, y, size, colors, body.rock);
-    if (body.rings) ring(ctx, x, y, size, colors[2], true);
-  }
+  drawScenery(ctx, distance, moving ? time : 0, descent);
 
   const x = shipX;
   const y = Math.floor(height / 2) - 2 + descent + (moving ? Math.round(Math.sin(time / 240) * 2) : 0);
@@ -195,21 +136,26 @@ function frame(ctx, distance, moving, time, shipX, power, intensity, descent = 0
       ctx.fillRect(x + col, y + row, 1, 1);
     }
   }
+  drawScenery(ctx, distance, moving ? time : 0, descent, true);
 }
 
-export function mountRoundFlight(canvas, completed, total, power) {
+export function mountRoundFlight(panel, completed, total, power) {
+  const canvas = panel.querySelector('canvas');
+  const caption = panel.querySelector('figcaption');
   const context = canvas.getContext('2d');
   if (!context) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const start = (completed - 1) * 100 / total;
   const end = start + power * 100 / total;
-  const travel = power ? (canvas.width - 60) * power : 12;
-  const duration = power ? 650 + 600 * power : 850;
+  const travel = power ? (canvas.width - 115) * power : 12;
+  const duration = power ? 1100 + 740 * power : 980;
   let pending;
 
   function draw(progress, elapsed) {
     const eased = progress * progress * (3 - 2 * progress);
     const distance = start + (end - start) * eased;
+    const sight = landmarkAt(distance);
+    if (caption.textContent !== sight) caption.textContent = sight;
     const intensity = power * (.38 + .40 * distance / 100 + .22 * eased);
     const descent = Math.round(18 * power * eased);
     frame(context, distance, progress < 1, elapsed, Math.round(30 + travel * eased), power, intensity, descent);
@@ -237,6 +183,7 @@ export function mountFlight(panel, plan, autoplay) {
   const context = panel.querySelector('canvas').getContext('2d');
   const readout = panel.querySelector('#flight-readout');
   const track = panel.querySelector('.flight-fill');
+  const sight = panel.querySelector('.flight-landmark');
   const control = panel.querySelector('#flight-control');
   let pending = null;
 
@@ -244,6 +191,8 @@ export function mountFlight(panel, plan, autoplay) {
     if (context) frame(context, distance, moving, time, Math.round(30 + distance * .95), 1, distance / 100);
     readout.textContent = `${zones[zoneAt(distance)].title} · ${Math.round(distance)} LY`;
     track.style.width = `${distance}%`;
+    const name = landmarkAt(distance);
+    if (sight.textContent !== name) sight.textContent = name;
   }
 
   function stop() {
@@ -255,7 +204,7 @@ export function mountFlight(panel, plan, autoplay) {
 
   function launch() {
     const started = performance.now();
-    const duration = 900 + plan.distance * 38;
+    const duration = 1200 + plan.distance * 50;
     control.textContent = 'Skip flight';
     show(0, true);
     function advance(now) {

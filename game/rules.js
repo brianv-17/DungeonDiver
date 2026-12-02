@@ -75,6 +75,49 @@ export function matchAnswer(question, carried, input) {
   ) ?? null;
 }
 
+function spellingDistance(left, right) {
+  let before;
+  let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  for (let row = 1; row <= left.length; row++) {
+    const current = [row];
+    for (let col = 1; col <= right.length; col++) {
+      current[col] = Math.min(
+        current[col - 1] + 1, previous[col] + 1,
+        previous[col - 1] + Number(left[row - 1] !== right[col - 1]),
+      );
+      if (row > 1 && col > 1 && left[row - 1] === right[col - 2] && left[row - 2] === right[col - 1]) {
+        current[col] = Math.min(current[col], before[col - 2] + 1);
+      }
+    }
+    before = previous;
+    previous = current;
+  }
+  return previous[right.length];
+}
+
+export function suggestAnswer(question, carried, input) {
+  const guess = normalize(input);
+  if (guess.length < 4 || matchAnswer(question, null, input)) return null;
+  let best;
+  let tied = false;
+  let distance = guess.length >= 8 ? 2 : 1;
+  for (const entry of roundRule(question, carried).eligible) {
+    const spellings = [entry.letters, ...entry.aliases.map(normalize)];
+    const difference = Math.min(Infinity, ...spellings
+      .filter(value => value.length >= 4 && Math.abs(value.length - guess.length) <= distance)
+      .map(value => spellingDistance(guess, value)));
+    if (difference < distance || (difference === distance && !best)) {
+      best = entry;
+      tied = false;
+      distance = difference;
+    } else if (difference === distance) {
+      tied = true;
+    }
+  }
+  if (tied) return null;
+  return best?.canonical ?? null;
+}
+
 export function puzzleMaximum(puzzle) {
   const carriedLetters = [null, ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
   let next = new Map(carriedLetters.map(letter => [letter, 0]));
