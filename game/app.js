@@ -1,7 +1,7 @@
 import { flightPlan, mountFlight, mountRoundFlight } from './flight.js';
 import { dailyPuzzles, practicePuzzle } from './puzzles.js';
 import { easternDate, dailyStreak, personalBest } from './dates.js';
-import { roundFlightPower, roundRule, shareText, summarize } from './rules.js';
+import { answerTier, roundFlightPower, roundRule, shareText, summarize } from './rules.js';
 import { beginRun, continueRun, expire, ROUND_MS, submit } from './run.js';
 
 const screen = document.querySelector('#screen');
@@ -206,6 +206,11 @@ function play(puzzle, run) {
   });
 }
 
+function tierBadge(points) {
+  const tier = answerTier(points);
+  return tier ? `<span class="answer-tier ${tier.style}">${tier.name}</span>` : '';
+}
+
 function intermission(puzzle, run) {
   const next = puzzle.questions[run.rounds.length];
   const prior = run.rounds.at(-1);
@@ -215,8 +220,11 @@ function intermission(puzzle, run) {
     <div class="standby"><span class="eyebrow">BETWEEN ROUNDS</span></div>
     <dialog id="handoff" class="${rule.golden ? 'gold-dialog' : ''}" aria-labelledby="handoff-title">
       <div class="dialog-body">
-        <div class="receipt ${prior.canonical ? 'success' : 'timeout'}">${icon(prior.canonical ? 'check' : 'clock')}
-          ${prior.canonical ? `${html(prior.canonical)} · +${prior.points.total} points` : 'Fizzled out · 0 points'}
+        <div class="round-receipt">
+          <div class="receipt ${prior.canonical ? 'success' : 'timeout'}">${icon(prior.canonical ? 'check' : 'clock')}
+            ${prior.canonical ? `${html(prior.canonical)} · +${prior.points.total} points` : 'Fizzled out · 0 points'}
+          </div>
+          ${tierBadge(prior.points?.total)}
         </div>
         <canvas class="round-flight" width="256" height="64" aria-hidden="true"></canvas>
         <div class="eyebrow modal-kicker">NEXT CATEGORY</div>
@@ -249,7 +257,10 @@ function roundDetails(puzzle, run) {
       <summary>
         <span class="result-icon ${round.canonical ? 'success' : 'timeout'}">${icon(round.canonical ? 'check' : 'dash')}</span>
         <span class="detail-category"><small>Round ${i + 1}</small><strong>${html(question.category)}</strong></span>
-        <span class="round-total${round.canonical ? '' : ' fizzled'}">${round.canonical ? `${points.total} pts` : 'Fizzled out'}</span>${icon('chevron')}
+        <span class="round-rating">
+          <span class="round-total${round.canonical ? '' : ' fizzled'}">${round.canonical ? `${points.total} pts` : 'Fizzled out'}</span>
+          ${tierBadge(points.total)}
+        </span>${icon('chevron')}
       </summary>
       <div class="detail-body">
         <p class="detail-prompt">${html(question.prompt)}</p>
@@ -348,7 +359,7 @@ function showHelp() {
       <li><strong>Watch for gold.</strong> When the carried letter has zero matches, a Golden Letter lets you answer with any starting letter.</li>
       <li><strong>Beat the clock.</strong> You get ${ROUND_MS / 1000} seconds per daily prompt and can try again after a wrong answer. The next clock starts when you select Continue.</li>
     </ol>
-    <p class="instruction-note">Each answer earns base, length and rare-letter points. Practice follows the same chain rules at your own pace.</p>`);
+    <p class="instruction-note">Each answer earns base, length and rare-letter points. The total determines its answer tier. Practice follows the same chain rules at your own pace.</p>`);
 }
 
 function showStats() {

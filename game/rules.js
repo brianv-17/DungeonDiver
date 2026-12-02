@@ -30,6 +30,18 @@ export function scoreAnswer(canonical) {
   return { base, length, rarity, rareLetters, total: base + length + rarity };
 }
 
+const answerTiers = [
+  { minimum: 70, name: 'Beyond the Stars', style: 'beyond' },
+  { minimum: 60, name: 'Pulsar', style: 'pulsar' },
+  { minimum: 50, name: 'Comet', style: 'comet' },
+  { minimum: 41, name: 'Meteor', style: 'meteor' },
+  { minimum: 1, name: 'Moon Dust', style: 'moon-dust' },
+];
+
+export function answerTier(points) {
+  return answerTiers.find(tier => points >= tier.minimum) ?? null;
+}
+
 export function roundFlightPower(question, round) {
   if (!round.points) return 0;
   const best = Math.max(0, ...roundRule(question, round.carried).eligible.map(entry =>
