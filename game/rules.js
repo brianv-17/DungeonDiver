@@ -84,7 +84,7 @@ export function shareText(puzzle, run, url) {
   return [
     `🚀 Spaceout ${set} · ${rankIcon[result.rank]} ${result.rank}`,
     `⭐ ${result.score}/${result.maximum} · ${result.percent}%`,
-    run.rounds.map(round => round.canonical ? '🔥' : '💨').join(''),
+    run.rounds.map(round => round.canonical ? '🚀' : '☄️').join(''),
     url,
   ].join('\n');
 }
